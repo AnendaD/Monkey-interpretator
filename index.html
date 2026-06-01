@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Monkey Playground</title>
+    <script src="wasm_exec.js"></script>
+    <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: monospace;
+        background: #1e1e2e;
+        color: #cdd6f4;
+        padding: 16px;
+        min-height: 100vh;
+    }
+    h1 { font-size: 18px; font-weight: 600; margin-bottom: 14px; color: #cdd6f4; letter-spacing: 0.01em; }
+    .layout { display: grid; grid-template-columns: 500px 1fr 350px; gap: 14px; height: calc(100vh - 60px); min-height: 500px; }
+
+    /* DOCS */
+    .docs-panel {
+        background: #181825;
+        border-radius: 10px;
+        border: 1px solid #313244;
+        padding: 14px;
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+    .docs-panel h2 { font-size: 13px; font-weight: 700; color: #89b4fa; margin-bottom: 12px; letter-spacing: 0.03em; text-transform: uppercase; }
+    .docs-panel h3 { font-size: 11px; font-weight: 700; color: #a6e3a1; margin: 14px 0 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .docs-panel p { color: #bac2de; margin-bottom: 6px; }
+    .docs-panel a { color: #89b4fa; text-decoration: none; }
+    .docs-panel a:hover { text-decoration: underline; }
+    .docs-panel dt { color: #cdd6f4; font-weight: 700; margin-top: 8px; font-size: 11px; }
+    .docs-panel dd { color: #bac2de; margin-left: 0; margin-top: 2px; }
+    .docs-panel code {
+        background: #313244;
+        color: #f38ba8;
+        padding: 1px 5px;
+        border-radius: 3px;
+        font-size: 10px;
+    }
+    .docs-panel pre {
+        background: #11111b;
+        border-radius: 6px;
+        padding: 8px;
+        margin: 6px 0;
+        overflow-x: auto;
+    }
+    .docs-panel pre code {
+        background: none;
+        color: #cdd6f4;
+        padding: 0;
+        font-size: 10px;
+    }
+    .docs-divider { border: none; border-top: 1px solid #313244; margin: 12px 0; }
+
+    /* EDITOR */
+    .editor-panel { display: flex; flex-direction: column; gap: 10px; }
+    .examples-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .example-btn {
+        background: #313244;
+        color: #cdd6f4;
+        border: 1px solid #45475a;
+        padding: 5px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-family: monospace;
+        font-size: 11px;
+        font-weight: 600;
+        transition: background 0.15s;
+    }
+    .example-btn:hover { background: #45475a; }
+    textarea {
+        flex: 1;
+        background: #11111b;
+        color: #cdd6f4;
+        border: 1px solid #45475a;
+        border-radius: 8px;
+        padding: 14px;
+        font-family: monospace;
+        font-size: 13px;
+        resize: none;
+        outline: none;
+        line-height: 1.6;
+    }
+    textarea:focus { border-color: #89b4fa; }
+    .run-btn {
+        background: #89b4fa;
+        color: #1e1e2e;
+        border: none;
+        padding: 10px 0;
+        border-radius: 7px;
+        cursor: pointer;
+        font-family: monospace;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        transition: background 0.15s;
+    }
+    .run-btn:hover { background: #b4befe; }
+
+    /* OUTPUT */
+    .output-panel {
+        background: #181825;
+        border-radius: 10px;
+        border: 1px solid #313244;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .output-panel h3 { font-size: 12px; font-weight: 700; color: #a6e3a1; text-transform: uppercase; letter-spacing: 0.05em; }
+    .output {
+        background: #11111b;
+        padding: 10px;
+        border-radius: 6px;
+        flex: 1;
+        overflow-y: auto;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+    .output-line { padding: 5px 6px; border-bottom: 1px solid #1e1e2e; word-break: break-all; }
+    .lbl { color: #89b4fa; font-weight: 700; }
+    .lbl-err { color: #f38ba8; font-weight: 700; }
+    .lbl-ok { color: #a6e3a1; font-weight: 700; }
+    .lbl-warn { color: #f9e2af; font-weight: 700; }
+    .clear-btn {
+        background: #313244;
+        color: #bac2de;
+        border: 1px solid #45475a;
+        padding: 7px 0;
+        border-radius: 6px;
+        cursor: pointer;
+        font-family: monospace;
+        font-size: 11px;
+        font-weight: 600;
+        transition: background 0.15s;
+    }
+    .clear-btn:hover { background: #45475a; }
+    </style>
+</head>
+<body>
+    <h1>🐒 Monkey Interpreter Playground</h1>
+
+    <div class="layout">
+    <!-- DOCS PANEL -->
+    <aside class="docs-panel">
+        <h2>Docs</h2>
+
+        <h3>About</h3>
+        <p><a href="https://monkeylang.org/">Monkey</a> is an educational language from <a href="https://interpreterbook.com/">Writing an Interpreter in Go</a> by Thorsten Ball. It has been compiled to WASM so that you can try it out here in the browser. Source code: <a href="https://github.com/AnendaD/">https://github.com/AnendaD</a></p>
+        <hr class="docs-divider">
+
+        <h3>Types</h3>
+        <dl>
+        <dt>Integers</dt>
+        <dd><code>(1 + 2) * 3 / 4</code></dd>
+        <dt>Strings</dt>
+        <dd><code>"Hello" + " World"</code></dd>
+        <dt>Booleans</dt>
+        <dd><code>true</code> / <code>false</code></dd>
+        <dt>Arrays</dt>
+        <dd><code>[1, 2, 3][0]</code></dd>
+        <dt>Hashes</dt>
+        <dd><code>{"a": 1}["a"]</code></dd>
+        </dl>
+        <hr class="docs-divider">
+
+        <h3>Variables</h3>
+        <pre><code>let x = 5;</code></pre>
+
+        <h3>Conditionals</h3>
+        <pre><code>let r = if (x > 2) {
+    10
+} else {
+    0
+};</code></pre>
+
+        <h3>Functions</h3>
+        <pre><code>let double = fn(x) {
+    x * 2
+};
+double(4);</code></pre>
+
+        <h3>Builtins</h3>
+        <dl>
+        <dt>puts</dt>
+        <dd>Print values</dd>
+        <dt>len</dt>
+        <dd>Length of array/string</dd>
+        <dt>push</dt>
+        <dd>Append to array</dd>
+        <dt>first / last</dt>
+        <dd>First or last element</dd>
+        <dt>rest</dt>
+        <dd>All but the first element</dd>
+        </dl>
+    </aside>
+
+    <!-- EDITOR PANEL -->
+    <div class="editor-panel">
+        <div class="examples-row">
+        <button class="example-btn" onclick="loadExample('fib')">Fibonacci</button>
+        <button class="example-btn" onclick="loadExample('map')">Array Map</button>
+        <button class="example-btn" onclick="loadExample('closure')">Closure</button>
+        </div>
+        <textarea id="code">let fibonacci = fn(x) {
+        if (x < 2) {
+            return x;
+        } else {
+            return fibonacci(x-1) + fibonacci(x-2);
+        }
+    };
+
+    fibonacci(10);</textarea>
+        <button class="run-btn" onclick="runCode()">▶ Run</button>
+    </div>
+
+    <!-- OUTPUT PANEL -->
+    <div class="output-panel">
+        <h3>Output</h3>
+        <div id="output" class="output"></div>
+        <button class="clear-btn" onclick="clearOutput()">Clear</button>
+    </div>
+    </div>
+
+    <script>
+        let go = new Go();
+        let wasmReady = false;
+        WebAssembly.instantiateStreaming(fetch("main.wasm"), go.importObject)
+            .then(async (result) => {
+                go.run(result.instance);
+                wasmReady = true;
+                console.log("WASM loaded!");
+                addOutput("System", "Monkey interpreter ready!", "info");
+            })
+            .catch(err => {
+                console.error("Failed to load WASM:", err);
+                addOutput("Error", "Failed to load interpreter", "error");
+            });
+    function addOutput(type, message, level) {
+        const out = document.getElementById('output');
+        const d = document.createElement('div');
+        d.className = 'output-line';
+        const lblClass = level === 'error' ? 'lbl-err' : level === 'success' ? 'lbl-ok' : level === 'warning' ? 'lbl-warn' : 'lbl';
+        d.innerHTML = `<span class="${lblClass}">[${type}]</span> <span style="color:#cdd6f4">${message}</span>`;
+        out.appendChild(d);
+        out.scrollTop = out.scrollHeight;
+    }
+
+    function clearOutput() {
+        document.getElementById('output').innerHTML = '';
+    }
+
+    function runCode() {
+        if (!wasmReady) {
+                addOutput("System", "Interpreter still loading...", "warning");
+                return;
+        }
+        
+        const code = document.getElementById('code').value;
+        addOutput("Input", code, "info");
+        
+        try {
+            const start = performance.now();
+            const result = window.evalMonkey(code);
+            const end = performance.now();
+            
+            addOutput("Result", result, "success");
+            addOutput("System", `Executed in ${(end - start).toFixed(2)}ms`, "info");
+        } catch (e) {
+            addOutput("Error", e.toString(), "error");
+        }
+    }
+
+    const examples = {
+        fib: `let fibonacci = fn(x) {\n    if (x < 2) {\n        return x;\n    } else {\n        return fibonacci(x-1) + fibonacci(x-2);\n    }\n};\n\nfibonacci(10);`,
+        map: `let map = fn(arr, f) {\n    let iter = fn(arr, acc) {\n        if (len(arr) == 0) {\n            acc\n        } else {\n            iter(rest(arr), push(acc, f(first(arr))));\n        }\n    };\n    iter(arr, []);\n};\n\nmap([1, 2, 3, 4], fn(x) { x * 2 });`,
+        closure: `let newAdder = fn(x) { fn(y) { x + y } };\nlet addTwo = newAdder(2);\naddTwo(3);`
+    };
+
+    function loadExample(type) {
+        document.getElementById('code').value = examples[type] || examples.fib;
+    }
+    </script>
+</body>
+</html>
